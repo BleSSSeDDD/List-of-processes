@@ -1,25 +1,25 @@
 #include <stdio.h>
 #include <stdlib.h>
-#include <Windows.h>
-#include <TlHelp32.h>
+#include <windows.h>
+#include <tlhelp32.h>
 
 int main()
 {
-	PROCESSENTRY32 pe;
-	pe.dwSize = sizeof(PROCESSENTRY32);
+	PROCESSENTRY32W pe;
+	pe.dwSize = sizeof(pe);
 
 	HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
-	if (snap == NULL) return 1;
+	if (snap == INVALID_HANDLE_VALUE) return 1;
 
-	Process32First(snap, &pe);
+	if (!Process32FirstW(snap, &pe)) {
+		CloseHandle(snap);
+		return 1;
+	}
 
 	do {
-		HANDLE op = OpenProcess(PROCESS_ALL_ACCESS, 0, pe.th32ProcessID);
-		if (op != NULL) {
-			printf("%S\n", pe.szExeFile);
-			CloseHandle(op);
-		}
-	} while (Process32Next(snap, &pe));
+		wprintf(L"%ls\n", pe.szExeFile);
+	} while (Process32NextW(snap, &pe));
 
+	CloseHandle(snap);
 	return 0;
 }
