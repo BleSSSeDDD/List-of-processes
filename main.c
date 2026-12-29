@@ -6,7 +6,8 @@
 
 int main()
 {
-	if (_isatty(_fileno(stdout)) && _setmode(_fileno(stdout), _O_U16TEXT) == -1) {
+	int fd = _fileno(stdout);
+	if (_setmode(fd, _isatty(fd) ? _O_U16TEXT : _O_U8TEXT) == -1) {
 		perror("stdout");
 		return 1;
 	}
@@ -27,13 +28,21 @@ int main()
 	}
 
 	do {
-		wprintf(L"%ls\n", pe.szExeFile);
+		if (wprintf(L"%ls\n", pe.szExeFile) < 0) {
+			perror("stdout");
+			CloseHandle(snap);
+			return 1;
+		}
 	} while (Process32NextW(snap, &pe));
 
 	DWORD error = GetLastError();
 	CloseHandle(snap);
 	if (error != ERROR_NO_MORE_FILES) {
 		fprintf(stderr, "Process32NextW failed (%lu)\n", error);
+		return 1;
+	}
+	if (fflush(stdout) == EOF) {
+		perror("stdout");
 		return 1;
 	}
 	return 0;
